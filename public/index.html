@@ -3,309 +3,276 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Local Movie Hub</title>
+  <title>Embretta Archives</title>
   <style>
     :root {
-      --bg: #08090d;
-      --surface: #12151e;
-      --surface-hover: #1a1f2c;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f5f7fa;
-      --muted: #98a2b3;
-      --accent: #e50914;
-      --accent-hover: #ff1f2b;
+      --bg: #120406;
+      --curtain: #2b070c;
+      --curtain-dark: #1a0306;
+      --gold: #d4af37;
+      --gold-bright: #f5d76e;
+      --gold-dim: #8a6d1b;
+      --ivory: #f7eed6;
+      --muted: #c9b79c;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: Georgia, "Times New Roman", Palatino, serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(14, 3, 5, 0.72), rgba(14, 3, 5, 0.85)),
+        url('/assets/opera-bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--ivory);
       min-height: 100vh;
     }
+
+    /* Classic 90s-2005 Marquee Header + Modern Glass */
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(8, 9, 13, 0.82);
-      backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 28px;
+      z-index: 30;
+      background: linear-gradient(180deg, rgba(58, 8, 16, 0.92) 0%, rgba(27, 3, 6, 0.92) 100%);
+      backdrop-filter: blur(14px);
+      border-bottom: 4px double var(--gold);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.75);
+      padding: 14px 24px;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
       align-items: center;
       justify-content: space-between;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 1.3rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
+      gap: 14px;
     }
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
+    .brand img {
+      height: 48px;
+      width: auto;
+      border: 2px solid var(--gold);
+      border-radius: 4px;
+      background: #000;
     }
-    .controls {
-      display: flex;
-      gap: 10px;
-      flex: 1;
-      max-width: 520px;
-      justify-content: flex-end;
+    .brand-title {
+      font-size: 1.55rem;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      text-shadow: 2px 2px 0 #000, 0 0 12px rgba(212, 175, 55, 0.45);
     }
-    input[type="search"] {
-      flex: 1;
-      min-width: 160px;
-      padding: 10px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-      font-size: 0.92rem;
-      outline: none;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    input[type="search"]:focus {
-      border-color: rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.08);
-    }
-    button {
-      padding: 10px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.15s;
-    }
-    button:hover { background: rgba(255, 255, 255, 0.12); }
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      box-shadow: 0 8px 24px rgba(229, 9, 20, 0.35);
-    }
-    button.primary:hover {
-      background: var(--accent-hover);
-      transform: translateY(-1px);
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
     }
 
-    /* Hero Banner */
-    .hero {
-      position: relative;
-      min-height: 360px;
-      display: flex;
-      align-items: flex-end;
-      padding: 40px 28px;
-      overflow: hidden;
-      border-bottom: 1px solid var(--border);
-      background: radial-gradient(circle at top right, #231424, #08090d 70%);
-    }
-    .hero-bg {
-      position: absolute;
-      inset: 0;
-      background-size: cover;
-      background-position: center 20%;
-      filter: blur(22px) brightness(0.35) saturate(1.3);
-      transform: scale(1.1);
-      z-index: 0;
-    }
-    .hero-gradient {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, var(--bg) 5%, rgba(8, 9, 13, 0.55) 60%, rgba(8, 9, 13, 0.3) 100%);
-      z-index: 1;
-    }
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 1280px;
-      width: 100%;
-      margin: 0 auto;
-      display: flex;
-      gap: 28px;
-      align-items: flex-end;
-    }
-    .hero-poster {
-      width: 150px;
-      aspect-ratio: 2 / 3;
-      border-radius: 12px;
-      object-fit: cover;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      display: none;
-    }
-    .hero-info { flex: 1; max-width: 680px; }
-    .hero-label {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--accent);
-      margin-bottom: 8px;
-    }
-    .hero-title {
-      font-size: clamp(1.8rem, 4vw, 2.8rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.1;
-      margin-bottom: 10px;
-    }
-    .hero-meta {
+    .nav-controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-      color: var(--muted);
-      font-size: 0.9rem;
+      gap: 10px;
+      align-items: center;
     }
-    .hero-overview {
-      color: #cbd5e1;
-      font-size: 0.95rem;
-      line-height: 1.5;
-      margin-bottom: 20px;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    input[type="search"], input[type="text"], textarea {
+      padding: 8px 12px;
+      background: #0e0305;
+      border: 2px inset var(--gold-dim);
+      color: var(--ivory);
+      font-family: Georgia, serif;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input[type="search"]:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--gold-bright);
+    }
+
+    /* Beveled 1990s-2005 Opera Buttons */
+    .btn {
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #6e101d 0%, #3a060d 100%);
+      border: 2px outset var(--gold);
+      color: var(--gold-bright);
+      font-family: Georgia, serif;
+      font-weight: bold;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      background: linear-gradient(180deg, #8b1424 0%, #4d0812 100%);
+      color: #fff;
+    }
+    .btn:active { border-style: inset; }
+    .btn-gold {
+      background: linear-gradient(180deg, #e5c158 0%, #9b7a1c 100%);
+      color: #1a0306;
+      border-color: var(--gold-bright);
+    }
+    .btn-gold:hover {
+      background: linear-gradient(180deg, #f5d76e 0%, #b89124 100%);
+      color: #000;
+    }
+
+    /* Marquee Banner */
+    .marquee-bar {
+      background: #0a0203;
+      border-bottom: 2px solid var(--gold-dim);
+      padding: 6px 20px;
+      font-size: 0.85rem;
+      color: var(--gold);
+      text-align: center;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     main {
-      max-width: 1280px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 28px;
+      padding: 28px 20px 60px;
+    }
+
+    /* Section Frames */
+    .opera-section {
+      background: rgba(22, 4, 7, 0.82);
+      backdrop-filter: blur(12px);
+      border: 3px double var(--gold);
+      border-radius: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      padding: 24px;
+      margin-bottom: 32px;
     }
     .section-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 18px;
+      border-bottom: 2px solid var(--gold-dim);
+      padding-bottom: 10px;
+      margin-bottom: 20px;
     }
     .section-title {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.4rem;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-shadow: 1px 1px 0 #000;
     }
-    .status-bar {
+    .section-count {
+      font-size: 0.85rem;
       color: var(--muted);
-      font-size: 0.88rem;
     }
+
+    /* Poster Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 20px;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
+      background: rgba(20, 3, 6, 0.9);
+      border: 2px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
       display: flex;
       flex-direction: column;
-      cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .card:hover {
-      transform: translateY(-5px);
-      border-color: rgba(255, 255, 255, 0.22);
-      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+      transform: translateY(-6px) scale(1.02);
+      border-color: var(--gold-bright);
+      box-shadow: 0 14px 28px rgba(212, 175, 55, 0.28);
     }
-    .poster-wrap {
-      position: relative;
+    .poster-frame {
       aspect-ratio: 2 / 3;
-      background: linear-gradient(145deg, #1b2234, #0e1119);
+      background: #090102;
+      border: 1px solid #3d2c10;
       overflow: hidden;
+      position: relative;
     }
-    .poster-img {
+    .poster-frame img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.35s ease;
+      display: block;
     }
-    .card:hover .poster-img { transform: scale(1.05); }
     .poster-fallback {
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
       text-align: center;
-      font-weight: 700;
-      font-size: 1.05rem;
-      color: #94a3b8;
+      padding: 14px;
+      color: var(--gold);
+      font-style: italic;
+      font-size: 1rem;
     }
-    .poster-overlay {
+    .quality-ribbon {
       position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(8, 9, 13, 0.9) 0%, transparent 50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    .card:hover .poster-overlay { opacity: 1; }
-    .play-badge {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.15rem;
-      box-shadow: 0 8px 20px rgba(229, 9, 20, 0.5);
-    }
-    .quality-tag {
-      position: absolute;
-      top: 10px;
-      right: 10px;
+      top: 6px;
+      right: 6px;
+      background: rgba(18, 4, 6, 0.9);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
       font-size: 0.7rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(8, 9, 13, 0.78);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px 6px;
+      font-weight: bold;
     }
-    .card-body {
-      padding: 12px 14px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-    }
-    .title {
-      font-weight: 600;
+    .card-title {
+      margin-top: 10px;
       font-size: 0.96rem;
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      font-weight: bold;
+      color: var(--ivory);
+      text-align: center;
+      line-height: 1.25;
     }
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: auto;
+    .card-meta {
+      margin-top: 4px;
       font-size: 0.78rem;
       color: var(--muted);
+      text-align: center;
     }
 
-    /* Modal */
+    /* Request Movies Form */
+    .request-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .request-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .request-list {
+      background: #0c0204;
+      border: 1px solid var(--gold-dim);
+      padding: 14px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .request-item {
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(212, 175, 55, 0.25);
+      font-size: 0.9rem;
+    }
+    .request-item:last-child { border-bottom: none; }
+
+    /* Modals */
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.9);
-      backdrop-filter: blur(8px);
+      background: rgba(5, 1, 2, 0.92);
       display: none;
       align-items: center;
       justify-content: center;
@@ -313,186 +280,448 @@
       padding: 20px;
     }
     .modal.open { display: flex; }
-    .modal-content {
+    .modal-box {
       width: 100%;
-      max-width: 1020px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      max-width: 860px;
+      background: rgba(26, 4, 8, 0.96);
+      backdrop-filter: blur(16px);
+      border: 4px double var(--gold);
+      border-radius: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95);
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
     }
     .modal-header {
-      padding: 14px 20px;
+      background: #2b070c;
+      border-bottom: 2px solid var(--gold-dim);
+      padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border);
       gap: 12px;
     }
-    .modal-actions {
+    .modal-header h3 {
+      color: var(--gold-bright);
+      font-size: 1.2rem;
+      letter-spacing: 0.04em;
+    }
+    .detail-body {
+      padding: 20px;
       display: flex;
-      gap: 10px;
-      align-items: center;
+      flex-direction: column;
+      gap: 16px;
     }
-    .modal-actions a {
-      color: var(--muted);
-      font-size: 0.85rem;
-      text-decoration: none;
-      padding: 8px 14px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
+    .detail-thumb {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border: 2px solid var(--gold-dim);
+      background: #000;
     }
-    .modal-actions a:hover { color: var(--text); }
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .info-panel {
+      display: none;
+      background: #0f0204;
+      border: 1px solid var(--gold-dim);
+      padding: 14px;
+      line-height: 1.55;
+      font-size: 0.92rem;
+    }
+    .info-panel.open { display: block; }
+    .info-panel p { margin-bottom: 8px; }
+    .info-panel strong { color: var(--gold-bright); }
+
+    #speedSelect, #speedSelect option {
+      background-color: #000;
+      color: var(--gold-bright);
+    }
+
+    /* Dark 2010s Theme Opt-In */
+    body.dark-2010 {
+      --bg: #0c0d12;
+      --curtain: #161822;
+      --gold: #e50914;
+      --gold-bright: #ff2e38;
+      --gold-dim: #2b2f3d;
+      --ivory: #f3f4f6;
+      --muted: #9ca3af;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background-image: none;
+      background-color: #0c0d12;
+    }
+    body.dark-2010 header {
+      background: rgba(16, 18, 26, 0.94);
+      border-bottom: 1px solid #2b2f3d;
+    }
+    body.dark-2010 .opera-section,
+    body.dark-2010 .modal-box {
+      background: #14161f;
+      border: 1px solid #2b2f3d;
+    }
+    body.dark-2010 .card {
+      background: #1a1d29;
+      border: 1px solid #2b2f3d;
+    }
+    body.dark-2010 .btn {
+      background: #222636;
+      border: 1px solid #353b52;
+      color: #f3f4f6;
+    }
+    body.dark-2010 .btn-gold {
+      background: #e50914;
+      border-color: #e50914;
+      color: #fff;
+    }
+
+    /* 1950s Console TV Frame for Player (Opera Theme) */
+    body:not(.dark-2010) #playerModal .modal-box {
+      background: linear-gradient(180deg, #7c4d23 0%, #5a3414 55%, #3d210b 100%);
+      border: 6px solid #4a2a0f;
+      border-radius: 10px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.95), inset 0 0 18px rgba(0, 0, 0, 0.7);
+      padding: 18px 20px 22px;
+      max-width: 780px;
+    }
+    body:not(.dark-2010) #playerModal .tv-screen-bezel {
+      background: linear-gradient(145deg, #e5dfc9 0%, #b8b098 100%);
+      padding: 14px;
+      border-radius: 10px;
+      border: 3px solid #6b441f;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    body:not(.dark-2010) #playerModal video {
+      border: 4px solid #2b2924;
+      border-radius: 26px / 18px;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.9);
+      max-height: 55vh;
+    }
+    body:not(.dark-2010) #playerModal .modal-header {
+      background: linear-gradient(180deg, #c9b584 0%, #9b8352 100%);
+      border: 2px solid #5a3a18;
+      border-radius: 6px;
+      margin-top: 10px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      order: 2;
+    }
+    body:not(.dark-2010) #playerModal .modal-header h3 {
+      color: #2b1808;
+      text-shadow: none;
+      font-size: 0.95rem;
+    }
+    body:not(.dark-2010) #playerModal .modal-header .btn,
+    body:not(.dark-2010) #playerModal .modal-header select {
+      background: linear-gradient(180deg, #f5f0e1 0%, #d4cbb4 100%);
+      border: 2px outset #8a7b5c;
+      border-radius: 4px;
+      color: #2b1808;
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+    body:not(.dark-2010) #playerModal .tv-speaker {
+      display: block;
+      height: 54px;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          #bfa977 0px,
+          #bfa977 3px,
+          #6e5832 3px,
+          #6e5832 6px
+        );
+      border: 3px solid #3d210b;
+      border-radius: 4px;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+    .tv-speaker { display: none; }
+    #playerModal .modal-box {
+      display: flex;
+      flex-direction: column;
+    }
+
     video {
       width: 100%;
-      max-height: 76vh;
+      max-height: 75vh;
       background: #000;
       display: block;
     }
 
-    @media (max-width: 640px) {
-      .hero { min-height: 280px; padding: 28px 18px; }
-      .hero-poster { display: none !important; }
-      .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    @media (max-width: 720px) {
+      .request-layout { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="brand-dot"></div>
-      Local Movie Hub
+      <img src="/assets/logo.jpg" alt="Logo" onerror="if(!this.dataset.tried){this.dataset.tried=1;this.src='/assets/logo.png';}else{this.style.display='none';}" />
+      <div>
+        <div class="brand-title">Embretta Archives</div>
+        <div class="brand-sub">Local WiFi Picture Palace</div>
+      </div>
     </div>
-    <div class="controls">
-      <input type="search" id="search" placeholder="Search movies on D:\..." />
-      <button id="rescanBtn">Rescan</button>
+    <div class="nav-controls">
+      <button class="btn" id="themeToggle">🌙 Dark 2010s</button>
+      <button class="btn" id="notifBtn">🔔 Notifications (0)</button>
+      <button class="btn" id="signInBtn">Sign In</button>
+      <button class="btn" id="logOutBtn" style="display:none;">Log Out</button>
+      <button class="btn" id="musicToggle" title="Duke Ellington Theme">♪ Music: Off</button>
+      <input type="search" id="search" placeholder="Search billings..." />
+      <button class="btn" id="rescanBtn">Rescan</button>
     </div>
   </header>
 
-  <section class="hero" id="heroSection" style="display: none;">
-    <div class="hero-bg" id="heroBg"></div>
-    <div class="hero-gradient"></div>
-    <div class="hero-content">
-      <img class="hero-poster" id="heroPoster" alt="Featured Poster" />
-      <div class="hero-info">
-        <span class="hero-label">Featured on D:\</span>
-        <h1 class="hero-title" id="heroTitle"></h1>
-        <div class="hero-meta" id="heroMeta"></div>
-        <p class="hero-overview" id="heroOverview"></p>
-        <button class="primary" id="heroPlayBtn">▶ Play Now</button>
-      </div>
-    </div>
-  </section>
+  <div class="marquee-bar">
+    ★ Now Showing on Your Local Network ★ Featuring Classic &amp; Contemporary Pictures ★
+  </div>
+
+  <audio id="bgMusic" loop>
+    <source src="/assets/theme.m4a" type="audio/mp4" />
+    <source src="/assets/theme.mp3" type="audio/mpeg" />
+  </audio>
 
   <main>
-    <div class="section-header">
-      <h2 class="section-title">Your Library</h2>
-      <div class="status-bar" id="statusBar">Loading library...</div>
-    </div>
-    <div class="grid" id="movieGrid"></div>
-  </main>
+    <!-- Section 1: Now Showing -->
+    <section class="opera-section">
+      <div class="section-header">
+        <h2 class="section-title">Now Showing</h2>
+        <span class="section-count" id="nowCount">0 Pictures</span>
+      </div>
+      <div class="grid" id="nowShowingGrid"></div>
+    </section>
 
-  <div class="modal" id="playerModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <strong id="playerTitle">Now Playing</strong>
-        <div class="modal-actions">
-          <a id="directLink" href="#" target="_blank" download>Download / Open</a>
-          <button id="closeModal">Close</button>
+    <!-- Section 2: More to Watch -->
+    <section class="opera-section">
+      <div class="section-header">
+        <h2 class="section-title">More to Watch</h2>
+        <span class="section-count" id="moreCount">0 Pictures</span>
+      </div>
+      <div class="grid" id="moreToWatchGrid"></div>
+    </section>
+
+    <!-- Section 3: TV Shows -->
+    <section class="opera-section">
+      <div class="section-header">
+        <h2 class="section-title">TV Shows</h2>
+        <span class="section-count" id="tvCount">0 Series</span>
+      </div>
+      <div class="grid" id="tvShowsGrid">
+        <div style="color:var(--muted);font-style:italic;grid-column:1/-1;">TV shows coming soon...</div>
+      </div>
+    </section>
+
+    <!-- Section 4: Request Movies -->
+    <section class="opera-section">
+      <div class="section-header">
+        <h2 class="section-title">Request Movies</h2>
+        <span class="section-count">Box Office Ledger</span>
+      </div>
+      <div class="request-layout">
+        <form class="request-form" id="requestForm">
+          <input type="text" id="reqTitle" placeholder="Movie Title (required)" required />
+          <input type="text" id="reqYear" placeholder="Year (optional)" />
+          <textarea id="reqNote" rows="2" placeholder="Director or note (optional)"></textarea>
+          <button type="submit" class="btn btn-gold">Submit Request</button>
+        </form>
+        <div class="request-list" id="requestList">
+          <em>Loading requests...</em>
         </div>
       </div>
-      <video id="videoPlayer" controls autoplay playsinline></video>
+    </section>
+  </main>
+
+  <!-- Notifications Modal -->
+  <div class="modal" id="notifModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3>Box Office Notifications</h3>
+        <button class="btn" id="closeNotif">Close</button>
+      </div>
+      <div class="detail-body" id="notifList">
+        <em>Sign in to check your requested movies.</em>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign In / Sign Up Modal -->
+  <div class="modal" id="signInModal">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 id="authTitle">Patron Sign In</h3>
+        <button class="btn" id="closeSignIn">Close</button>
+      </div>
+      <div class="detail-body">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-gold" id="tabSignIn" style="flex:1;justify-content:center;">Sign In</button>
+          <button type="button" class="btn" id="tabSignUp" style="flex:1;justify-content:center;">Sign Up</button>
+        </div>
+        <form class="request-form" id="authForm">
+          <input type="text" id="authName" placeholder="Your Name" style="display:none;" />
+          <input type="email" id="authEmail" placeholder="Email" required />
+          <input type="password" id="authPassword" placeholder="Password" required />
+          <div id="authError" style="color:#ff8a8a;font-size:0.85rem;display:none;"></div>
+          <button type="submit" class="btn btn-gold" id="authSubmit">Sign In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Movie Detail Modal (Thumbnail + Play + Info) -->
+  <div class="modal" id="detailModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="detailTitle">Movie Title</h3>
+        <button class="btn" id="closeDetail">Close</button>
+      </div>
+      <div class="detail-body">
+        <img class="detail-thumb" id="detailThumb" alt="Movie Thumbnail" />
+        <div class="detail-actions">
+          <button class="btn btn-gold" id="detailPlayBtn">▶ Play Picture</button>
+          <button class="btn" id="detailInfoBtn">ℹ Info (Director &amp; Cast)</button>
+          <a class="btn" id="detailDownload" href="#" target="_blank" download>Download</a>
+        </div>
+        <div class="info-panel" id="infoPanel">
+          <p><strong>Director:</strong> <span id="infoDirector">Unknown</span></p>
+          <p><strong>Cast:</strong> <span id="infoCast">Not listed</span></p>
+          <p><strong>Genre:</strong> <span id="infoGenre">Feature Film</span></p>
+          <p><strong>Details:</strong> <span id="infoMeta"></span></p>
+          <p><strong>Synopsis:</strong> <span id="infoOverview"></span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Player Modal -->
+  <div class="modal" id="playerModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="playerTitle">Now Playing</h3>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="btn" id="rewindBtn" title="Rewind 10s (J / ←)">-10s</button>
+          <button class="btn" id="forwardBtn" title="Forward 10s (L / →)">+10s</button>
+          <select id="speedSelect" class="btn" style="padding:7px 10px;">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+          <button class="btn" id="ccBtn" title="Toggle Subtitles">CC: On</button>
+          <button class="btn" id="fullscreenBtn" title="Fullscreen (F)">⛶</button>
+          <button class="btn" id="closePlayer">Close</button>
+        </div>
+      </div>
+      <div class="tv-screen-bezel">
+        <video id="videoPlayer" controls autoplay playsinline></video>
+      </div>
+      <div class="tv-speaker" style="order:3;"></div>
     </div>
   </div>
 
   <script>
+    let musicEnabled = false;
     let allMovies = [];
-    const grid = document.getElementById('movieGrid');
-    const statusBar = document.getElementById('statusBar');
+    let selectedMovie = null;
+
+    const nowGrid = document.getElementById('nowShowingGrid');
+    const moreGrid = document.getElementById('moreToWatchGrid');
+    const nowCount = document.getElementById('nowCount');
+    const moreCount = document.getElementById('moreCount');
     const searchInput = document.getElementById('search');
     const rescanBtn = document.getElementById('rescanBtn');
-    const modal = document.getElementById('playerModal');
+
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggle = document.getElementById('musicToggle');
+
+    const detailModal = document.getElementById('detailModal');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailThumb = document.getElementById('detailThumb');
+    const detailPlayBtn = document.getElementById('detailPlayBtn');
+    const detailInfoBtn = document.getElementById('detailInfoBtn');
+    const detailDownload = document.getElementById('detailDownload');
+    const infoPanel = document.getElementById('infoPanel');
+
+    const playerModal = document.getElementById('playerModal');
     const video = document.getElementById('videoPlayer');
     const playerTitle = document.getElementById('playerTitle');
-    const directLink = document.getElementById('directLink');
-
-    const heroSection = document.getElementById('heroSection');
-    const heroBg = document.getElementById('heroBg');
-    const heroPoster = document.getElementById('heroPoster');
-    const heroTitle = document.getElementById('heroTitle');
-    const heroMeta = document.getElementById('heroMeta');
-    const heroOverview = document.getElementById('heroOverview');
-    const heroPlayBtn = document.getElementById('heroPlayBtn');
 
     function formatSize(bytes) {
       const gb = bytes / (1024 ** 3);
       return gb >= 1 ? `${gb.toFixed(2)} GB` : `${(bytes / (1024 ** 2)).toFixed(0)} MB`;
     }
 
-    function renderHero(movie) {
-      if (!movie) {
-        heroSection.style.display = 'none';
-        return;
-      }
-      heroSection.style.display = 'flex';
-      heroTitle.textContent = movie.title;
-      heroMeta.textContent = [movie.year, movie.genre, movie.quality, movie.ext, formatSize(movie.sizeBytes)]
-        .filter(Boolean)
-        .join(' • ');
-      heroOverview.textContent = movie.overview || 'Ready to stream over your local WiFi network.';
+    function createCard(movie) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="poster-frame">
+          ${movie.posterUrl
+            ? `<img src="${movie.posterUrl}" alt="${movie.title}" loading="lazy" />`
+            : `<div class="poster-fallback">${movie.title}</div>`
+          }
+          ${movie.quality ? `<span class="quality-ribbon">${movie.quality}</span>` : ''}
+        </div>
+        <div class="card-title">${movie.title}</div>
+        <div class="card-meta">${[movie.year, movie.ext, formatSize(movie.sizeBytes)].filter(Boolean).join(' • ')}</div>
+      `;
+      card.addEventListener('click', () => openDetail(movie));
+      return card;
+    }
 
-      if (movie.posterUrl) {
-        heroBg.style.backgroundImage = `url("${movie.posterUrl}")`;
-        heroPoster.src = movie.posterUrl;
-        heroPoster.style.display = 'block';
+    function renderLibrary(movies) {
+      nowGrid.innerHTML = '';
+      moreGrid.innerHTML = '';
+
+      const nowShowing = movies.slice(0, 6);
+      const moreToWatch = movies.slice(6);
+
+      nowCount.textContent = `${nowShowing.length} Picture${nowShowing.length === 1 ? '' : 's'}`;
+      moreCount.textContent = `${moreToWatch.length} Picture${moreToWatch.length === 1 ? '' : 's'}`;
+
+      nowShowing.forEach((m) => nowGrid.appendChild(createCard(m)));
+      if (moreToWatch.length === 0) {
+        moreGrid.innerHTML = '<div style="color:var(--muted);font-style:italic;grid-column:1/-1;">More pictures coming soon...</div>';
       } else {
-        heroBg.style.backgroundImage = 'none';
-        heroPoster.style.display = 'none';
-      }
-
-      heroPlayBtn.onclick = () => openPlayer(movie);
-    }
-
-    function renderMovies(movies) {
-      grid.innerHTML = '';
-      statusBar.textContent = `${movies.length} movie${movies.length === 1 ? '' : 's'}`;
-
-      for (const movie of movies) {
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-          <div class="poster-wrap">
-            ${movie.posterUrl
-              ? `<img class="poster-img" src="${movie.posterUrl}" alt="${movie.title}" loading="lazy" />`
-              : `<div class="poster-fallback">${movie.title}</div>`
-            }
-            ${movie.quality ? `<span class="quality-tag">${movie.quality}</span>` : ''}
-            <div class="poster-overlay">
-              <div class="play-badge">▶</div>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="title">${movie.title}</div>
-            <div class="meta">
-              ${movie.year ? `<span>${movie.year}</span>` : ''}
-              <span>${movie.ext}</span>
-              <span>${formatSize(movie.sizeBytes)}</span>
-              ${movie.hasSubtitle ? `<span>• CC</span>` : ''}
-            </div>
-          </div>
-        `;
-        card.addEventListener('click', () => openPlayer(movie));
-        grid.appendChild(card);
+        moreToWatch.forEach((m) => moreGrid.appendChild(createCard(m)));
       }
     }
+
+    function openDetail(movie) {
+      selectedMovie = movie;
+      detailTitle.textContent = movie.year ? `${movie.title} (${movie.year})` : movie.title;
+      detailThumb.src = movie.thumbnailUrl || movie.posterUrl || '';
+      detailThumb.style.display = (movie.thumbnailUrl || movie.posterUrl) ? 'block' : 'none';
+      detailDownload.href = `/stream/${movie.id}`;
+
+      document.getElementById('infoDirector').textContent = movie.director || 'Not listed';
+      document.getElementById('infoCast').textContent = movie.cast || 'Not listed';
+      document.getElementById('infoGenre').textContent = movie.genre || 'Feature Film';
+      document.getElementById('infoMeta').textContent = [movie.quality, movie.ext, formatSize(movie.sizeBytes)].filter(Boolean).join(' • ');
+      document.getElementById('infoOverview').textContent = movie.overview || 'No synopsis available.';
+
+      infoPanel.classList.remove('open');
+      detailModal.classList.add('open');
+    }
+
+    let currentMovieId = null;
 
     function openPlayer(movie) {
+      if (!sessionStorage.getItem('operaEmail')) {
+        detailModal.classList.remove('open');
+        signInModal.classList.add('open');
+        return;
+      }
+      detailModal.classList.remove('open');
+      currentMovieId = movie.id;
       const streamUrl = `/stream/${movie.id}`;
       playerTitle.textContent = movie.year ? `${movie.title} (${movie.year})` : movie.title;
-      directLink.href = streamUrl;
       video.innerHTML = '';
       video.src = streamUrl;
+      video.playbackRate = parseFloat(document.getElementById('speedSelect').value) || 1;
 
       if (movie.hasSubtitle) {
         const track = document.createElement('track');
@@ -504,33 +733,131 @@
         video.appendChild(track);
       }
 
-      modal.classList.add('open');
+      const savedTime = parseFloat(localStorage.getItem(`resume_${movie.id}`) || '0');
+      if (savedTime > 5) {
+        video.addEventListener('loadedmetadata', () => {
+          if (savedTime < video.duration - 10) {
+            video.currentTime = savedTime;
+          }
+        }, { once: true });
+      }
+
+      if (!bgMusic.paused) {
+        bgMusic.pause();
+      }
+
+      playerModal.classList.add('open');
       video.play().catch(() => {});
     }
 
     function closePlayer() {
-      modal.classList.remove('open');
+      currentMovieId = null;
+      playerModal.classList.remove('open');
       video.pause();
       video.removeAttribute('src');
       video.load();
+      if (musicEnabled && bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+      }
     }
 
     async function loadMovies() {
       const res = await fetch('/api/movies');
       allMovies = await res.json();
-      renderHero(allMovies.find((m) => m.posterUrl) || allMovies[0]);
-      renderMovies(allMovies);
+      renderLibrary(allMovies);
     }
+
+    const notifBtn = document.getElementById('notifBtn');
+    const notifModal = document.getElementById('notifModal');
+    const notifList = document.getElementById('notifList');
+
+    notifBtn.addEventListener('click', () => notifModal.classList.add('open'));
+    document.getElementById('closeNotif').addEventListener('click', () => notifModal.classList.remove('open'));
+
+    function updateNotifications(requests) {
+      if (!requests || !requests.length) {
+        notifBtn.textContent = '🔔 Notifications (0)';
+        notifList.innerHTML = '<em>No requested movies yet.</em>';
+        return;
+      }
+      let readyCount = 0;
+      notifList.innerHTML = requests.map((r) => {
+        const match = allMovies.find((m) => m.title.toLowerCase().includes(r.title.toLowerCase()));
+        if (match) readyCount++;
+        return `
+          <div class="request-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <strong>${r.title}</strong> ${r.year ? `(${r.year})` : ''}
+              <div style="font-size:0.82rem;color:${match ? '#86efac' : '#c9b79c'};">
+                ${match ? '✅ Uploaded & Now Showing!' : '⏳ Pending upload'}
+              </div>
+            </div>
+            ${match ? `<button class="btn btn-gold" onclick="notifModal.classList.remove('open');openDetail(allMovies.find(m=>m.id==='${match.id}'))">Watch</button>` : ''}
+          </div>
+        `;
+      }).join('');
+      notifBtn.textContent = `🔔 Notifications (${readyCount} Ready)`;
+    }
+
+    async function loadRequests() {
+      const email = sessionStorage.getItem('operaEmail');
+      const container = document.getElementById('requestList');
+      if (!email) {
+        container.innerHTML = '<em>Sign in to view and submit your personal movie requests.</em>';
+        notifBtn.textContent = '🔔 Notifications (0)';
+        notifList.innerHTML = '<em>Sign in to check your requested movies.</em>';
+        return;
+      }
+      const res = await fetch(`/api/requests?email=${encodeURIComponent(email)}`);
+      const list = await res.json();
+      updateNotifications(list);
+      if (!list.length) {
+        container.innerHTML = '<em>You have not submitted any requests yet.</em>';
+        return;
+      }
+      container.innerHTML = list.map((r) => `
+        <div class="request-item">
+          <strong>${r.title}</strong> ${r.year ? `(${r.year})` : ''}
+          ${r.note ? `<div style="color:#c9b79c;font-size:0.82rem;">${r.note}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    musicToggle.addEventListener('click', () => {
+      if (!musicEnabled) {
+        musicEnabled = true;
+        bgMusic.play().then(() => {
+          musicToggle.textContent = '♪ Music: On';
+        }).catch(() => {
+          musicEnabled = false;
+          alert('Add your Duke Ellington audio file as assets/theme.mp3 to play background music.');
+        });
+      } else {
+        musicEnabled = false;
+        bgMusic.pause();
+        musicToggle.textContent = '♪ Music: Off';
+      }
+    });
+
+    video.addEventListener('ended', () => {
+      if (musicEnabled && bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+      }
+    });
+
+    detailPlayBtn.addEventListener('click', () => { if (selectedMovie) openPlayer(selectedMovie); });
+    detailInfoBtn.addEventListener('click', () => infoPanel.classList.toggle('open'));
+    document.getElementById('closeDetail').addEventListener('click', () => detailModal.classList.remove('open'));
+    document.getElementById('closePlayer').addEventListener('click', closePlayer);
 
     searchInput.addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
       const filtered = allMovies.filter((m) =>
         m.title.toLowerCase().includes(q) ||
         (m.year && m.year.includes(q)) ||
-        (m.genre && m.genre.toLowerCase().includes(q)) ||
-        m.ext.toLowerCase().includes(q)
+        (m.director && m.director.toLowerCase().includes(q))
       );
-      renderMovies(filtered);
+      renderLibrary(filtered);
     });
 
     rescanBtn.addEventListener('click', async () => {
@@ -542,11 +869,180 @@
       rescanBtn.textContent = 'Rescan';
     });
 
-    document.getElementById('closeModal').addEventListener('click', closePlayer);
-    modal.addEventListener('click', (e) => { if (e.target === modal) closePlayer(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlayer(); });
+    document.getElementById('requestForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = sessionStorage.getItem('operaEmail');
+      const patron = sessionStorage.getItem('operaUser');
+      if (!email) {
+        signInModal.classList.add('open');
+        return;
+      }
+      const title = document.getElementById('reqTitle').value;
+      const year = document.getElementById('reqYear').value;
+      const note = document.getElementById('reqNote').value;
+      await fetch('/api/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, year, note, email, patron })
+      });
+      const subject = encodeURIComponent(`Movie Request: ${title}${year ? ` (${year})` : ''}`);
+      const body = encodeURIComponent(`Requested by: ${patron} (${email})\nTitle: ${title}\nYear: ${year}\nNote: ${note}`);
+      window.open(`mailto:pe5s@mail.com?subject=${subject}&body=${body}`, '_blank');
+      e.target.reset();
+      loadRequests();
+    });
+
+    const signInBtn = document.getElementById('signInBtn');
+    const logOutBtn = document.getElementById('logOutBtn');
+    const signInModal = document.getElementById('signInModal');
+    const authTitle = document.getElementById('authTitle');
+    const tabSignIn = document.getElementById('tabSignIn');
+    const tabSignUp = document.getElementById('tabSignUp');
+    const authName = document.getElementById('authName');
+    const authEmail = document.getElementById('authEmail');
+    const authPassword = document.getElementById('authPassword');
+    const authError = document.getElementById('authError');
+    const authSubmit = document.getElementById('authSubmit');
+    let authMode = 'signin';
+
+    const savedUser = sessionStorage.getItem('operaUser');
+    if (savedUser) {
+      signInBtn.textContent = `Patron: ${savedUser}`;
+      logOutBtn.style.display = 'inline-flex';
+    }
+
+    logOutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem('operaUser');
+      sessionStorage.removeItem('operaEmail');
+      signInBtn.textContent = 'Sign In';
+      logOutBtn.style.display = 'none';
+      loadRequests();
+    });
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authError.style.display = 'none';
+      if (mode === 'signup') {
+        authTitle.textContent = 'Patron Sign Up';
+        authName.style.display = 'block';
+        authName.required = true;
+        authSubmit.textContent = 'Create Account';
+        tabSignUp.classList.add('btn-gold');
+        tabSignIn.classList.remove('btn-gold');
+      } else {
+        authTitle.textContent = 'Patron Sign In';
+        authName.style.display = 'none';
+        authName.required = false;
+        authSubmit.textContent = 'Sign In';
+        tabSignIn.classList.add('btn-gold');
+        tabSignUp.classList.remove('btn-gold');
+      }
+    }
+
+    tabSignIn.addEventListener('click', () => setAuthMode('signin'));
+    tabSignUp.addEventListener('click', () => setAuthMode('signup'));
+    signInBtn.addEventListener('click', () => signInModal.classList.add('open'));
+    document.getElementById('closeSignIn').addEventListener('click', () => signInModal.classList.remove('open'));
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authError.style.display = 'none';
+      const endpoint = authMode === 'signup' ? '/api/signup' : '/api/signin';
+      const payload = authMode === 'signup'
+        ? { name: authName.value, email: authEmail.value, password: authPassword.value }
+        : { email: authEmail.value, password: authPassword.value };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        authError.textContent = res.status === 401
+          ? 'Credentials not found or incorrect. Please Sign Up if you are a new patron.'
+          : (data.error || 'Authentication failed');
+        authError.style.display = 'block';
+        return;
+      }
+      sessionStorage.setItem('operaUser', data.name);
+      sessionStorage.setItem('operaEmail', data.email);
+      signInBtn.textContent = `Patron: ${data.name}`;
+      logOutBtn.style.display = 'inline-flex';
+      signInModal.classList.remove('open');
+      loadRequests();
+      e.target.reset();
+    });
+
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      const isDark = document.body.classList.toggle('dark-2010');
+      themeToggle.textContent = isDark ? '🎭 Opera Theme' : '🌙 Dark 2010s';
+    });
+
+    const ccBtn = document.getElementById('ccBtn');
+    ccBtn.addEventListener('click', () => {
+      const track = video.textTracks[0];
+      if (!track) {
+        alert('No internal subtitle file (.srt or .vtt) found in this movie folder.');
+        return;
+      }
+      if (track.mode === 'showing') {
+        track.mode = 'hidden';
+        ccBtn.textContent = 'CC: Off';
+      } else {
+        track.mode = 'showing';
+        ccBtn.textContent = 'CC: On';
+      }
+    });
+
+    document.getElementById('rewindBtn').addEventListener('click', () => {
+      video.currentTime = Math.max(0, video.currentTime - 10);
+    });
+    document.getElementById('forwardBtn').addEventListener('click', () => {
+      video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+    });
+    document.getElementById('speedSelect').addEventListener('change', (e) => {
+      video.playbackRate = parseFloat(e.target.value);
+    });
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        video.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    video.addEventListener('timeupdate', () => {
+      if (currentMovieId && video.currentTime > 5) {
+        localStorage.setItem(`resume_${currentMovieId}`, String(Math.floor(video.currentTime)));
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        detailModal.classList.remove('open');
+        closePlayer();
+        return;
+      }
+      if (!playerModal.classList.contains('open')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+      if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        video.paused ? video.play() : video.pause();
+      } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') {
+        video.currentTime = Math.max(0, video.currentTime - 10);
+      } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') {
+        video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+      } else if (e.key.toLowerCase() === 'f') {
+        document.fullscreenElement ? document.exitFullscreen?.() : video.requestFullscreen?.();
+      } else if (e.key.toLowerCase() === 'm') {
+        video.muted = !video.muted;
+      }
+    });
 
     loadMovies();
+    loadRequests();
   </script>
 </body>
 </html>

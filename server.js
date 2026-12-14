@@ -3,13 +3,19 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const PORT = process.env.PORT || 8080;
-const SCAN_ROOTS = ['D:\\'];
+const DRIVE_ROOT = path.parse(__dirname).root;
+const SCAN_ROOTS = [DRIVE_ROOT];
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v']);
 const SUBTITLE_EXTENSIONS = new Set(['.vtt', '.srt']);
 const POSTER_NAMES = ['poster.jpg', 'poster.png', 'folder.jpg', 'cover.jpg'];
+const THUMB_NAMES = ['thumbnail.jpg', 'thumbnail.png', 'thumb.jpg', 'backdrop.jpg'];
 const CACHE_FILE = path.join(__dirname, 'metadata-cache.json');
+const REQUESTS_FILE = path.join(__dirname, 'requests.json');
+const USERS_FILE = path.join(__dirname, 'users.json');
+const ASSETS_DIR = path.join(__dirname, 'assets');
 
 const IGNORED_DIRS = new Set([
   '$recycle.bin',
@@ -40,7 +46,12 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.vtt': 'text/vtt; charset=utf-8',
   '.jpg': 'image/jpeg',
-  '.png': 'image/png'
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg'
 };
 
 let movieLibrary = [];
@@ -54,6 +65,10 @@ try {
   metadataCache = {};
 }
 
+if (!fs.existsSync(ASSETS_DIR)) {
+  fs.mkdirSync(ASSETS_DIR, { recursive: true });
+}
+
 function saveCache() {
   try {
     fs.writeFileSync(CACHE_FILE, JSON.stringify(metadataCache, null, 2));
@@ -62,47 +77,90 @@ function saveCache() {
   }
 }
 
-function fetchJson(url) {
+function fetchText(url) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'LocalMovieHub/1.0' } }, (res) => {
+    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        return fetchText(res.headers.location).then(resolve).catch(reject);
+      }
       let data = '';
       res.on('data', (chunk) => (data += chunk));
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(data));
-        } catch (err) {
-          reject(err);
-        }
-      });
+      res.on('end', () => resolve(data));
     }).on('error', reject);
   });
 }
 
-async function fetchPosterMetadata(title, year) {
+async function fetchPosterFromPosterDB(title) {
+  try {
+    const html = await fetchText(`https://theposterdb.com/search?term=${encodeURIComponent(title)}`);
+    const match = html.match(/https:\/\/theposterdb\.com\/api\/assets\/\d+/i);
+    if (match) return match[0];
+  } catch {
+    // Fallback if PosterDB is unreachable or blocks
+  }
+  return null;
+}
+
+async function fetchFromWikipedia(title, year) {
+  try {
+    const q = encodeURIComponent(year ? `${title} ${year} film` : `${title} film`);
+    const searchRaw = await fetchText(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=1&format=json`);
+    const searchData = JSON.parse(searchRaw);
+    const pageTitle = searchData?.query?.search?.[0]?.title;
+    if (!pageTitle) return {};
+
+    const summaryRaw = await fetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`);
+    const summary = JSON.parse(summaryRaw);
+    return {
+      posterUrl: summary?.originalimage?.source || summary?.thumbnail?.source || null,
+      overview: summary?.extract || null
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function fetchMovieMetadata(title, year) {
   const cacheKey = `${title.toLowerCase()}|${year || ''}`;
-  if (metadataCache[cacheKey]) return metadataCache[cacheKey];
+  if (metadataCache[cacheKey] && metadataCache[cacheKey].posterUrl) {
+    return metadataCache[cacheKey];
+  }
+
+  let posterUrl = await fetchPosterFromPosterDB(title);
+  let genre = null;
+  let overview = null;
+  let director = null;
+  let cast = null;
 
   try {
     const query = encodeURIComponent(year ? `${title} ${year}` : title);
-    const data = await fetchJson(`https://itunes.apple.com/search?term=${query}&media=movie&limit=1`);
+    const raw = await fetchText(`https://itunes.apple.com/search?term=${query}&media=movie&limit=1`);
+    const data = JSON.parse(raw);
     if (data.results && data.results.length > 0) {
       const item = data.results[0];
-      const posterUrl = item.artworkUrl100
-        ? item.artworkUrl100.replace('100x100bb', '600x900bb')
-        : null;
-      const info = {
-        posterUrl,
-        genre: item.primaryGenreName || null,
-        overview: item.longDescription || item.shortDescription || null
-      };
-      metadataCache[cacheKey] = info;
-      saveCache();
-      return info;
+      if (!posterUrl && item.artworkUrl100) {
+        posterUrl = item.artworkUrl100.replace('100x100bb', '600x900bb');
+      }
+      genre = item.primaryGenreName || null;
+      overview = item.longDescription || item.shortDescription || null;
+      director = item.artistName || null;
     }
   } catch {
     // Offline or API error
   }
-  return { posterUrl: null, genre: null, overview: null };
+
+  if (!posterUrl || !overview) {
+    const wiki = await fetchFromWikipedia(title, year);
+    if (!posterUrl && wiki.posterUrl) posterUrl = wiki.posterUrl;
+    if (!overview && wiki.overview) overview = wiki.overview;
+  }
+
+  const info = { posterUrl, genre, overview, director, cast };
+  if (posterUrl) {
+    metadataCache[cacheKey] = info;
+    saveCache();
+  }
+  return info;
 }
 
 function parseMovieMetadata(filePath, rootPath) {
@@ -171,6 +229,15 @@ function scanDirectory(dir, rootPath, results = []) {
             }
           }
 
+          let localThumbPath = null;
+          for (const thumbName of THUMB_NAMES) {
+            const candidate = path.join(folder, thumbName);
+            if (fs.existsSync(candidate)) {
+              localThumbPath = candidate;
+              break;
+            }
+          }
+
           const meta = parseMovieMetadata(fullPath, rootPath);
           results.push({
             id: Buffer.from(fullPath).toString('base64url'),
@@ -182,9 +249,13 @@ function scanDirectory(dir, rootPath, results = []) {
             filePath: fullPath,
             subtitlePath,
             localPosterPath,
+            localThumbPath,
             posterUrl: null,
+            thumbnailUrl: null,
             genre: null,
             overview: null,
+            director: null,
+            cast: null,
             relPath: meta.relPath
           });
         } catch {
@@ -207,10 +278,13 @@ async function refreshLibrary() {
 
   await Promise.all(
     found.map(async (movie) => {
-      const onlineMeta = await fetchPosterMetadata(movie.title, movie.year);
+      const onlineMeta = await fetchMovieMetadata(movie.title, movie.year);
       movie.posterUrl = movie.localPosterPath ? `/poster/${movie.id}` : onlineMeta.posterUrl;
+      movie.thumbnailUrl = movie.localThumbPath ? `/thumb/${movie.id}` : movie.posterUrl;
       movie.genre = onlineMeta.genre;
       movie.overview = onlineMeta.overview;
+      movie.director = onlineMeta.director;
+      movie.cast = onlineMeta.cast;
     })
   );
 
@@ -237,11 +311,33 @@ function getLocalIPs() {
   return ips;
 }
 
+function readRequests() {
+  try {
+    if (fs.existsSync(REQUESTS_FILE)) {
+      return JSON.parse(fs.readFileSync(REQUESTS_FILE, 'utf8'));
+    }
+  } catch {}
+  return [];
+}
+
+function readUsers() {
+  try {
+    if (fs.existsSync(USERS_FILE)) {
+      return JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+    }
+  } catch {}
+  return [];
+}
+
+function hashPassword(password) {
+  return crypto.createHash('sha256').update(password).digest('hex');
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
   if (url.pathname === '/api/movies') {
-    const publicList = movieLibrary.map(({ filePath, subtitlePath, localPosterPath, ...rest }) => ({
+    const publicList = movieLibrary.map(({ filePath, subtitlePath, localPosterPath, localThumbPath, ...rest }) => ({
       ...rest,
       hasSubtitle: Boolean(subtitlePath)
     }));
@@ -257,17 +353,133 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (url.pathname.startsWith('/poster/')) {
-    const id = url.pathname.slice('/poster/'.length);
-    const movie = movieLibrary.find((m) => m.id === id);
-    if (!movie || !movie.localPosterPath || !fs.existsSync(movie.localPosterPath)) {
-      res.writeHead(404);
-      res.end('Poster not found');
+  if (url.pathname === '/api/signup' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      try {
+        const { name, email, password } = JSON.parse(body);
+        if (!name || !email || !password) {
+          res.writeHead(400, { 'Content-Type': MIME_TYPES['.json'] });
+          res.end(JSON.stringify({ error: 'Name, email, and password are required' }));
+          return;
+        }
+        const users = readUsers();
+        if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
+          res.writeHead(409, { 'Content-Type': MIME_TYPES['.json'] });
+          res.end(JSON.stringify({ error: 'Account already exists' }));
+          return;
+        }
+        const user = {
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          passwordHash: hashPassword(password)
+        };
+        users.push(user);
+        fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+        res.writeHead(201, { 'Content-Type': MIME_TYPES['.json'] });
+        res.end(JSON.stringify({ name: user.name, email: user.email }));
+      } catch {
+        res.writeHead(400);
+        res.end('Invalid JSON');
+      }
+    });
+    return;
+  }
+
+  if (url.pathname === '/api/signin' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      try {
+        const { email, password } = JSON.parse(body);
+        const users = readUsers();
+        const user = users.find(
+          (u) => u.email.toLowerCase() === (email || '').trim().toLowerCase() && u.passwordHash === hashPassword(password || '')
+        );
+        if (!user) {
+          res.writeHead(401, { 'Content-Type': MIME_TYPES['.json'] });
+          res.end(JSON.stringify({ error: 'Invalid email or password' }));
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': MIME_TYPES['.json'] });
+        res.end(JSON.stringify({ name: user.name, email: user.email }));
+      } catch {
+        res.writeHead(400);
+        res.end('Invalid JSON');
+      }
+    });
+    return;
+  }
+
+  if (url.pathname === '/api/requests') {
+    if (req.method === 'GET') {
+      const email = (url.searchParams.get('email') || '').trim().toLowerCase();
+      const all = readRequests();
+      const filtered = email ? all.filter((r) => (r.email || '').toLowerCase() === email) : [];
+      res.writeHead(200, { 'Content-Type': MIME_TYPES['.json'] });
+      res.end(JSON.stringify(filtered));
       return;
     }
-    const ext = path.extname(movie.localPosterPath).toLowerCase();
+    if (req.method === 'POST') {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => {
+        try {
+          const { title, year, note, email, patron } = JSON.parse(body);
+          if (!title || !title.trim() || !email) {
+            res.writeHead(400);
+            res.end('Title and signed-in email required');
+            return;
+          }
+          const list = readRequests();
+          list.unshift({
+            title: title.trim(),
+            year: year ? year.trim() : '',
+            note: note ? note.trim() : '',
+            email: email.trim().toLowerCase(),
+            patron: patron || email,
+            createdAt: new Date().toISOString()
+          });
+          fs.writeFileSync(REQUESTS_FILE, JSON.stringify(list, null, 2));
+          res.writeHead(201, { 'Content-Type': MIME_TYPES['.json'] });
+          res.end(JSON.stringify(list.filter((r) => r.email === email.trim().toLowerCase())));
+        } catch {
+          res.writeHead(400);
+          res.end('Invalid JSON');
+        }
+      });
+      return;
+    }
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
+    const safeName = path.basename(url.pathname);
+    const assetPath = path.join(ASSETS_DIR, safeName);
+    if (!fs.existsSync(assetPath)) {
+      res.writeHead(404);
+      res.end('Asset not found');
+      return;
+    }
+    const ext = path.extname(assetPath).toLowerCase();
+    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    fs.createReadStream(assetPath).pipe(res);
+    return;
+  }
+
+  if (url.pathname.startsWith('/poster/') || url.pathname.startsWith('/thumb/')) {
+    const isThumb = url.pathname.startsWith('/thumb/');
+    const id = url.pathname.slice(isThumb ? '/thumb/'.length : '/poster/'.length);
+    const movie = movieLibrary.find((m) => m.id === id);
+    const targetPath = movie && (isThumb ? movie.localThumbPath : movie.localPosterPath);
+    if (!targetPath || !fs.existsSync(targetPath)) {
+      res.writeHead(404);
+      res.end('Image not found');
+      return;
+    }
+    const ext = path.extname(targetPath).toLowerCase();
     res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'image/jpeg' });
-    fs.createReadStream(movie.localPosterPath).pipe(res);
+    fs.createReadStream(targetPath).pipe(res);
     return;
   }
 
@@ -345,7 +557,7 @@ const server = http.createServer(async (req, res) => {
 
 refreshLibrary().then(() => {
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\n🎬 Local Movie Hub is running! (${movieLibrary.length} movies found on D:\\)`);
+    console.log(`\n🎭 Opera House Cinema is running! (${movieLibrary.length} movies found on ${DRIVE_ROOT})`);
     console.log(`   Local:   http://localhost:${PORT}`);
     for (const ip of getLocalIPs()) {
       console.log(`   WiFi:    http://${ip}:${PORT}`);
