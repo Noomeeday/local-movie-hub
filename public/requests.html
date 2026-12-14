@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Embretta Archives — Request Movies</title>
+  <style>
+    :root {
+      --bg: #120406;
+      --gold: #d4af37;
+      --gold-bright: #f5d76e;
+      --ivory: #f7eed6;
+      --muted: #c9b79c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Brush Script MT", "Lucida Calligraphy", "Palatino Linotype", cursive, Georgia, serif;
+      background: linear-gradient(rgba(14, 3, 5, 0.78), rgba(14, 3, 5, 0.9)), url('/assets/opera-bg.jpg') center/cover fixed;
+      color: var(--ivory);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    body.dark-2010 {
+      font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0c0d12;
+      --gold: #3b82f6;
+      --gold-bright: #60a5fa;
+      --ivory: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      background: rgba(22, 4, 7, 0.88);
+      border: 3px double var(--gold);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    body.dark-2010 .wrap { background: #14161f; border: 1px solid #2b2f3d; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--gold);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { color: var(--gold-bright); font-size: 1.8rem; }
+    .btn {
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #6e101d 0%, #3a060d 100%);
+      border: 2px outset var(--gold);
+      color: var(--gold-bright);
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      border-radius: 6px;
+    }
+    body.dark-2010 .btn { background: #222636; border: 1px solid #3f4763; color: #f3f4f6; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+    form { display: flex; flex-direction: column; gap: 10px; }
+    input, textarea {
+      padding: 10px;
+      background: #0a0203;
+      border: 1px solid var(--gold);
+      color: var(--ivory);
+      border-radius: 6px;
+      font-family: Georgia, serif;
+    }
+    body.dark-2010 input, body.dark-2010 textarea { background: #0c0d12; border-color: #3f4763; font-family: "Trebuchet MS", sans-serif; }
+    .list {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 14px;
+      max-height: 280px;
+      overflow-y: auto;
+      font-family: Georgia, serif;
+    }
+    body.dark-2010 .list { font-family: "Trebuchet MS", sans-serif; border-color: #2b2f3d; }
+    .item { padding: 8px 0; border-bottom: 1px dashed rgba(255,255,255,0.12); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>Embretta Archives — Request Movies</h1>
+      <div style="display:flex;gap:8px;">
+        <a class="btn" href="/support">Support Chat</a>
+        <a class="btn" href="/">← Back to Cinema</a>
+      </div>
+    </div>
+    <div class="cols">
+      <form id="reqForm">
+        <input type="text" id="title" placeholder="Movie Title (required)" required />
+        <input type="text" id="year" placeholder="Year (optional)" />
+        <textarea id="note" rows="3" placeholder="Director or note (optional)"></textarea>
+        <button type="submit" class="btn">Submit Request</button>
+      </form>
+      <div class="list" id="reqList">Loading...</div>
+    </div>
+  </div>
+  <script>
+    if (localStorage.getItem('embrettaTheme') === '2010') {
+      document.body.classList.add('dark-2010');
+    }
+    async function loadReqs() {
+      const email = sessionStorage.getItem('operaEmail');
+      const box = document.getElementById('reqList');
+      if (!email) {
+        box.innerHTML = '<em>Please sign in on the main page to view & submit your personal requests.</em>';
+        return;
+      }
+      const res = await fetch(`/api/requests?email=${encodeURIComponent(email)}`);
+      const list = await res.json();
+      box.innerHTML = list.length
+        ? list.map((r) => `<div class="item"><strong>${r.title}</strong> ${r.year ? `(${r.year})` : ''}</div>`).join('')
+        : '<em>No requests yet.</em>';
+    }
+    document.getElementById('reqForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = sessionStorage.getItem('operaEmail');
+      const patron = sessionStorage.getItem('operaUser');
+      if (!email) {
+        alert('Please sign in on the main page first.');
+        return;
+      }
+      const title = document.getElementById('title').value;
+      const year = document.getElementById('year').value;
+      const note = document.getElementById('note').value;
+      await fetch('/api/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, year, note, email, patron })
+      });
+      window.open(`mailto:pe5s@mail.com?subject=${encodeURIComponent('Movie Request: ' + title)}&body=${encodeURIComponent('Title: ' + title + '\nYear: ' + year + '\nNote: ' + note)}`, '_blank');
+      e.target.reset();
+      loadReqs();
+    });
+    loadReqs();
+  </script>
+</body>
+</html>

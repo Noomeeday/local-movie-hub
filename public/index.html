@@ -58,10 +58,10 @@
       background: #000;
     }
     .brand-title {
-      font-size: 1.55rem;
+      font-family: "Brush Script MT", "Lucida Calligraphy", "Palatino Linotype", cursive, Georgia, serif;
+      font-size: 1.85rem;
       font-weight: bold;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0.04em;
       color: var(--gold-bright);
       text-shadow: 2px 2px 0 #000, 0 0 12px rgba(212, 175, 55, 0.45);
     }
@@ -160,10 +160,10 @@
       margin-bottom: 20px;
     }
     .section-title {
-      font-size: 1.4rem;
+      font-family: "Brush Script MT", "Lucida Calligraphy", "Palatino Linotype", cursive, Georgia, serif;
+      font-size: 1.75rem;
       color: var(--gold-bright);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.05em;
       text-shadow: 1px 1px 0 #000;
     }
     .section-count {
@@ -343,14 +343,22 @@
     body.dark-2010 {
       --bg: #0c0d12;
       --curtain: #161822;
-      --gold: #e50914;
-      --gold-bright: #ff2e38;
+      --gold: #3b82f6;
+      --gold-bright: #60a5fa;
       --gold-dim: #2b2f3d;
       --ivory: #f3f4f6;
       --muted: #9ca3af;
-      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif;
       background-image: none;
       background-color: #0c0d12;
+    }
+    body.dark-2010 .brand-title,
+    body.dark-2010 .section-title,
+    body.dark-2010 .btn,
+    body.dark-2010 input,
+    body.dark-2010 textarea,
+    body.dark-2010 select {
+      font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif;
     }
     body.dark-2010 header {
       background: rgba(16, 18, 26, 0.94);
@@ -366,14 +374,55 @@
       border: 1px solid #2b2f3d;
     }
     body.dark-2010 .btn {
-      background: #222636;
-      border: 1px solid #353b52;
+      background: linear-gradient(180deg, #2a2f42 0%, #1c202e 100%);
+      border: 1px solid #3f4763;
+      border-radius: 6px;
       color: #f3f4f6;
     }
     body.dark-2010 .btn-gold {
-      background: #e50914;
+      background: linear-gradient(180deg, #e50914 0%, #b20710 100%);
       border-color: #e50914;
       color: #fff;
+    }
+    body.dark-2010 #speedSelect,
+    body.dark-2010 #speedSelect option {
+      background-color: #14161f;
+      color: #f3f4f6;
+      border: 1px solid #3f4763;
+    }
+
+    /* 2010s Sony Bravia LCD TV Frame for Player */
+    body.dark-2010 #playerModal .modal-box {
+      background: linear-gradient(180deg, #1e2026 0%, #0d0e12 85%, #191b22 100%);
+      border: 3px solid #4b505e;
+      border-bottom: 5px solid #9ca3af;
+      border-radius: 8px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      padding: 16px 18px 18px;
+      max-width: 880px;
+    }
+    body.dark-2010 #playerModal .tv-screen-bezel {
+      background: #050507;
+      padding: 6px;
+      border: 2px solid #2b2f3a;
+      border-radius: 4px;
+    }
+    body.dark-2010 #playerModal video {
+      border-radius: 2px;
+      max-height: 60vh;
+    }
+    body.dark-2010 #playerModal .modal-header {
+      background: linear-gradient(180deg, #1a1c22 0%, #0e1014 100%);
+      border: 1px solid #2e3340;
+      border-radius: 4px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      order: 2;
+    }
+    body.dark-2010 #playerModal .modal-header h3 {
+      color: #d1d5db;
+      font-size: 0.92rem;
+      letter-spacing: 0.08em;
     }
 
     /* 1950s Console TV Frame for Player (Opera Theme) */
@@ -443,6 +492,31 @@
       flex-direction: column;
     }
 
+    .notif-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      transition: border-color 0.15s;
+    }
+    .notif-card:hover { border-color: var(--gold); }
+    .notif-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .notif-ready { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
+    .notif-pending { background: rgba(234, 179, 8, 0.15); color: #fde047; border: 1px solid #ca8a04; }
+    .notif-closed { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+
     video {
       width: 100%;
       max-height: 75vh;
@@ -465,6 +539,8 @@
       </div>
     </div>
     <div class="nav-controls">
+      <a class="btn" href="/requests">Requests</a>
+      <a class="btn" href="/support">Support</a>
       <button class="btn" id="themeToggle">🌙 Dark 2010s</button>
       <button class="btn" id="notifBtn">🔔 Notifications (0)</button>
       <button class="btn" id="signInBtn">Sign In</button>
@@ -514,24 +590,6 @@
       </div>
     </section>
 
-    <!-- Section 4: Request Movies -->
-    <section class="opera-section">
-      <div class="section-header">
-        <h2 class="section-title">Request Movies</h2>
-        <span class="section-count">Box Office Ledger</span>
-      </div>
-      <div class="request-layout">
-        <form class="request-form" id="requestForm">
-          <input type="text" id="reqTitle" placeholder="Movie Title (required)" required />
-          <input type="text" id="reqYear" placeholder="Year (optional)" />
-          <textarea id="reqNote" rows="2" placeholder="Director or note (optional)"></textarea>
-          <button type="submit" class="btn btn-gold">Submit Request</button>
-        </form>
-        <div class="request-list" id="requestList">
-          <em>Loading requests...</em>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- Notifications Modal -->
@@ -560,7 +618,8 @@
           <button type="button" class="btn" id="tabSignUp" style="flex:1;justify-content:center;">Sign Up</button>
         </div>
         <form class="request-form" id="authForm">
-          <input type="text" id="authName" placeholder="Your Name" style="display:none;" />
+          <input type="text" id="authName" placeholder="Full Name" style="display:none;" />
+          <input type="text" id="authUsername" placeholder="Username" style="display:none;" />
           <input type="email" id="authEmail" placeholder="Email" required />
           <input type="password" id="authPassword" placeholder="Password" required />
           <div id="authError" style="color:#ff8a8a;font-size:0.85rem;display:none;"></div>
@@ -774,29 +833,53 @@
     notifBtn.addEventListener('click', () => notifModal.classList.add('open'));
     document.getElementById('closeNotif').addEventListener('click', () => notifModal.classList.remove('open'));
 
-    function updateNotifications(requests) {
-      if (!requests || !requests.length) {
-        notifBtn.textContent = '🔔 Notifications (0)';
-        notifList.innerHTML = '<em>No requested movies yet.</em>';
-        return;
-      }
-      let readyCount = 0;
-      notifList.innerHTML = requests.map((r) => {
-        const match = allMovies.find((m) => m.title.toLowerCase().includes(r.title.toLowerCase()));
-        if (match) readyCount++;
-        return `
-          <div class="request-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+    function updateNotifications(requests, humanAnswered, caseClosed) {
+      let readyCount = (humanAnswered ? 1 : 0) + (caseClosed ? 1 : 0);
+      let html = '';
+      if (caseClosed) {
+        html += `
+          <div class="notif-card">
             <div>
-              <strong>${r.title}</strong> ${r.year ? `(${r.year})` : ''}
-              <div style="font-size:0.82rem;color:${match ? '#86efac' : '#c9b79c'};">
-                ${match ? '✅ Uploaded & Now Showing!' : '⏳ Pending upload'}
-              </div>
+              <span class="notif-badge notif-closed">Closed</span>
+              <div><strong>Support Case Closed</strong></div>
+              <div style="font-size:0.82rem;color:var(--muted);">Your support chat history was cleared and closed by an administrator.</div>
             </div>
-            ${match ? `<button class="btn btn-gold" onclick="notifModal.classList.remove('open');openDetail(allMovies.find(m=>m.id==='${match.id}'))">Watch</button>` : ''}
+            <a class="btn" href="/support">Support</a>
           </div>
         `;
-      }).join('');
-      notifBtn.textContent = `🔔 Notifications (${readyCount} Ready)`;
+      }
+      if (humanAnswered) {
+        html += `
+          <div class="notif-card">
+            <div>
+              <span class="notif-badge notif-ready">New Reply</span>
+              <div><strong>Human Agent Replied</strong></div>
+              <div style="font-size:0.82rem;color:var(--muted);">Your support request has been answered by a human agent.</div>
+            </div>
+            <a class="btn btn-gold" href="/support">View Chat</a>
+          </div>
+        `;
+      }
+      if (requests && requests.length) {
+        html += requests.map((r) => {
+          const match = allMovies.find((m) => m.title.toLowerCase().includes(r.title.toLowerCase()));
+          if (match) readyCount++;
+          return `
+            <div class="notif-card">
+              <div>
+                <span class="notif-badge ${match ? 'notif-ready' : 'notif-pending'}">${match ? 'Ready' : 'Pending'}</span>
+                <div><strong>${r.title}</strong> ${r.year ? `(${r.year})` : ''}</div>
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  ${match ? 'Uploaded & Now Showing!' : 'Waiting for upload'}
+                </div>
+              </div>
+              ${match ? `<button class="btn btn-gold" onclick="notifModal.classList.remove('open');openDetail(allMovies.find(m=>m.id==='${match.id}'))">Watch</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+      notifList.innerHTML = html || '<em>No notifications yet.</em>';
+      notifBtn.textContent = `🔔 Notifications (${readyCount})`;
     }
 
     async function loadRequests() {
@@ -808,9 +891,13 @@
         notifList.innerHTML = '<em>Sign in to check your requested movies.</em>';
         return;
       }
-      const res = await fetch(`/api/requests?email=${encodeURIComponent(email)}`);
-      const list = await res.json();
-      updateNotifications(list);
+      const [reqRes, supRes] = await Promise.all([
+        fetch(`/api/requests?email=${encodeURIComponent(email)}`),
+        fetch(`/api/support/status?email=${encodeURIComponent(email)}`)
+      ]);
+      const list = await reqRes.json();
+      const supStatus = await supRes.json();
+      updateNotifications(list, supStatus.humanAnswered, supStatus.caseClosed);
       if (!list.length) {
         container.innerHTML = '<em>You have not submitted any requests yet.</em>';
         return;
@@ -869,7 +956,7 @@
       rescanBtn.textContent = 'Rescan';
     });
 
-    document.getElementById('requestForm').addEventListener('submit', async (e) => {
+    document.getElementById('requestForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = sessionStorage.getItem('operaEmail');
       const patron = sessionStorage.getItem('operaUser');
@@ -899,6 +986,7 @@
     const tabSignIn = document.getElementById('tabSignIn');
     const tabSignUp = document.getElementById('tabSignUp');
     const authName = document.getElementById('authName');
+    const authUsername = document.getElementById('authUsername');
     const authEmail = document.getElementById('authEmail');
     const authPassword = document.getElementById('authPassword');
     const authError = document.getElementById('authError');
@@ -926,6 +1014,8 @@
         authTitle.textContent = 'Patron Sign Up';
         authName.style.display = 'block';
         authName.required = true;
+        authUsername.style.display = 'block';
+        authUsername.required = true;
         authSubmit.textContent = 'Create Account';
         tabSignUp.classList.add('btn-gold');
         tabSignIn.classList.remove('btn-gold');
@@ -933,6 +1023,8 @@
         authTitle.textContent = 'Patron Sign In';
         authName.style.display = 'none';
         authName.required = false;
+        authUsername.style.display = 'none';
+        authUsername.required = false;
         authSubmit.textContent = 'Sign In';
         tabSignIn.classList.add('btn-gold');
         tabSignUp.classList.remove('btn-gold');
@@ -948,7 +1040,7 @@
       authError.style.display = 'none';
       const endpoint = authMode === 'signup' ? '/api/signup' : '/api/signin';
       const payload = authMode === 'signup'
-        ? { name: authName.value, email: authEmail.value, password: authPassword.value }
+        ? { name: authName.value, username: authUsername.value, email: authEmail.value, password: authPassword.value }
         : { email: authEmail.value, password: authPassword.value };
 
       const res = await fetch(endpoint, {
@@ -974,8 +1066,13 @@
     });
 
     const themeToggle = document.getElementById('themeToggle');
+    if (localStorage.getItem('embrettaTheme') === '2010') {
+      document.body.classList.add('dark-2010');
+      themeToggle.textContent = '🎭 Opera Theme';
+    }
     themeToggle.addEventListener('click', () => {
       const isDark = document.body.classList.toggle('dark-2010');
+      localStorage.setItem('embrettaTheme', isDark ? '2010' : 'opera');
       themeToggle.textContent = isDark ? '🎭 Opera Theme' : '🌙 Dark 2010s';
     });
 

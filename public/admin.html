@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Embretta Archives — Admin</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: #0b0d12;
+      color: #f3f4f6;
+      padding: 28px;
+    }
+    .box {
+      max-width: 1040px;
+      margin: 0 auto;
+      background: #14161f;
+      border: 1px solid #2b2f3d;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    h1, h2 { margin-bottom: 14px; color: #f5d76e; }
+    h2 { margin-top: 26px; font-size: 1.15rem; border-bottom: 1px solid #2b2f3d; padding-bottom: 6px; }
+    input, button {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #3f4763;
+      background: #0c0d12;
+      color: #fff;
+    }
+    button { background: #e50914; border-color: #e50914; font-weight: bold; cursor: pointer; }
+    button.sec { background: #222636; border-color: #3f4763; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #1a1d29;
+      border: 1px solid #2b2f3d;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .card img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: #090a0f;
+    }
+    .user-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #2b2f3d;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { background: #222636; border: 1px solid #3f4763; }
+    .tab-btn.active { background: #e50914; border-color: #e50914; }
+    .thread {
+      background: #0c0d12;
+      border: 1px solid #2b2f3d;
+      border-radius: 8px;
+      padding: 14px;
+      max-height: 260px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .msg { padding: 6px 0; border-bottom: 1px dashed #2b2f3d; }
+  </style>
+</head>
+<body>
+  <div class="box" id="loginBox">
+    <h1>Admin Login</h1>
+    <form id="adminForm" style="display:flex;flex-direction:column;gap:10px;max-width:360px;">
+      <input type="email" id="email" placeholder="Admin Email" required />
+      <input type="password" id="password" placeholder="Admin Password" required />
+      <div id="err" style="color:#ff8a8a;display:none;"></div>
+      <button type="submit">Sign In as Admin</button>
+    </form>
+  </div>
+
+  <div class="box" id="dashBox" style="display:none;">
+    <h1>Embretta Archives — Admin Dashboard</h1>
+
+    <h2>Frequently Requested Movies</h2>
+    <div class="grid" id="reqGrid"></div>
+
+    <h2>Registered Users</h2>
+    <div id="usersList"></div>
+
+    <h2>Support Cases (By User)</h2>
+    <div class="tabs" id="supportTabs"></div>
+    <div id="supportThreadWrap" style="display:none;">
+      <div class="thread" id="supportThread"></div>
+      <form id="replyForm" style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="replyInput" placeholder="Write a human agent reply..." required style="flex:1;min-width:200px;" />
+        <button type="submit">Send Human Reply</button>
+        <button type="button" class="sec" id="closeCaseBtn">Close Case</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let adminToken = '';
+    let activeUserKey = null;
+    let allSupport = [];
+
+    document.getElementById('adminForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const err = document.getElementById('err');
+        err.textContent = data.error || 'Login failed';
+        err.style.display = 'block';
+        return;
+      }
+      adminToken = data.token;
+      document.getElementById('loginBox').style.display = 'none';
+      document.getElementById('dashBox').style.display = 'block';
+      loadDashboard();
+    });
+
+    async function warnUser(email, days) {
+      await fetch('/api/admin/users/warn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ email, days })
+      });
+      loadDashboard();
+    }
+
+    async function deleteUser(email) {
+      if (!confirm(`Eliminate user ${email}?`)) return;
+      await fetch('/api/admin/users/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ email })
+      });
+      loadDashboard();
+    }
+
+    function openCase(userKey) {
+      activeUserKey = userKey;
+      renderSupportTabs();
+      const msgs = allSupport.filter((s) => (s.userKey || s.sender.toLowerCase()) === userKey);
+      document.getElementById('supportThreadWrap').style.display = 'block';
+      document.getElementById('supportThread').innerHTML = msgs.map((m) => `
+        <div class="msg"><strong>${m.sender}:</strong> ${m.message}</div>
+      `).join('');
+    }
+
+    function renderSupportTabs() {
+      const keys = [...new Set(allSupport.map((s) => s.userKey || s.sender.toLowerCase()))].filter((k) => k !== 'embretta support ai');
+      const tabsEl = document.getElementById('supportTabs');
+      if (!keys.length) {
+        tabsEl.innerHTML = '<em>No support conversations yet.</em>';
+        document.getElementById('supportThreadWrap').style.display = 'none';
+        return;
+      }
+      tabsEl.innerHTML = keys.map((k) => `
+        <button class="tab-btn ${k === activeUserKey ? 'active' : ''}" onclick="openCase('${k}')">${k}</button>
+      `).join('');
+    }
+
+    document.getElementById('replyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeUserKey) return;
+      const message = document.getElementById('replyInput').value;
+      await fetch('/api/admin/support/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ userKey: activeUserKey, message })
+      });
+      document.getElementById('replyInput').value = '';
+      await loadDashboard();
+      openCase(activeUserKey);
+    });
+
+    document.getElementById('closeCaseBtn').addEventListener('click', async () => {
+      if (!activeUserKey) return;
+      await fetch('/api/admin/support/close', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify({ userKey: activeUserKey })
+      });
+      await loadDashboard();
+      openCase(activeUserKey);
+    });
+
+    async function loadDashboard() {
+      const res = await fetch('/api/admin/requests', {
+        headers: { 'x-admin-token': adminToken }
+      });
+      const data = await res.json();
+      allSupport = data.support || [];
+
+      document.getElementById('reqGrid').innerHTML = data.requests.length
+        ? data.requests.map((r) => `
+          <div class="card">
+            ${r.posterUrl ? `<img src="${r.posterUrl}" alt="${r.title}" />` : ''}
+            <strong>${r.title}</strong> ${r.year ? `(${r.year})` : ''}
+            <div style="font-size:0.85rem;color:#9ca3af;margin-top:4px;">Requests: ${r.count}</div>
+          </div>
+        `).join('')
+        : '<em>No requests yet.</em>';
+
+      document.getElementById('usersList').innerHTML = data.users.length
+        ? data.users.map((u) => {
+          const hasCase = allSupport.some((s) => (s.userKey || s.email) === u.email);
+          return `
+            <div class="user-row">
+              <div>
+                <strong>${u.name}</strong> (${u.email})
+                ${u.warningDays ? `<span style="color:#f5d76e;margin-left:8px;">[WARNING: ${u.warningDays} days]</span>` : ''}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${hasCase ? `<button class="sec" onclick="openCase('${u.email}')">Take Up Case</button>` : ''}
+                <button class="sec" onclick="warnUser('${u.email}', 3)">Warn 3d</button>
+                <button class="sec" onclick="warnUser('${u.email}', 5)">Warn 5d</button>
+                <button class="sec" onclick="warnUser('${u.email}', 8)">Warn 8d</button>
+                ${u.warningDays ? `<button class="sec" onclick="warnUser('${u.email}', 0)">Clear Warn</button>` : ''}
+                <button onclick="deleteUser('${u.email}')">Eliminate</button>
+              </div>
+            </div>
+          `;
+        }).join('')
+        : '<em>No registered users yet.</em>';
+
+      renderSupportTabs();
+    }
+  </script>
+</body>
+</html>
