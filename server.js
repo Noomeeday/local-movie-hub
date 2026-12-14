@@ -1,4 +1,5 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -7,8 +8,9 @@ const PORT = process.env.PORT || 8080;
 const SCAN_ROOTS = ['D:\\'];
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v']);
 const SUBTITLE_EXTENSIONS = new Set(['.vtt', '.srt']);
+const POSTER_NAMES = ['poster.jpg', 'poster.png', 'folder.jpg', 'cover.jpg'];
+const CACHE_FILE = path.join(__dirname, 'metadata-cache.json');
 
-// Skip known non-movie directories on D:\ to keep scanning fast
 const IGNORED_DIRS = new Set([
   '$recycle.bin',
   'system volume information',
@@ -36,10 +38,72 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
-  '.vtt': 'text/vtt; charset=utf-8'
+  '.vtt': 'text/vtt; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png'
 };
 
 let movieLibrary = [];
+let metadataCache = {};
+
+try {
+  if (fs.existsSync(CACHE_FILE)) {
+    metadataCache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+  }
+} catch {
+  metadataCache = {};
+}
+
+function saveCache() {
+  try {
+    fs.writeFileSync(CACHE_FILE, JSON.stringify(metadataCache, null, 2));
+  } catch {
+    // Ignore cache write errors
+  }
+}
+
+function fetchJson(url) {
+  return new Promise((resolve, reject) => {
+    https.get(url, { headers: { 'User-Agent': 'LocalMovieHub/1.0' } }, (res) => {
+      let data = '';
+      res.on('data', (chunk) => (data += chunk));
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(data));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }).on('error', reject);
+  });
+}
+
+async function fetchPosterMetadata(title, year) {
+  const cacheKey = `${title.toLowerCase()}|${year || ''}`;
+  if (metadataCache[cacheKey]) return metadataCache[cacheKey];
+
+  try {
+    const query = encodeURIComponent(year ? `${title} ${year}` : title);
+    const data = await fetchJson(`https://itunes.apple.com/search?term=${query}&media=movie&limit=1`);
+    if (data.results && data.results.length > 0) {
+      const item = data.results[0];
+      const posterUrl = item.artworkUrl100
+        ? item.artworkUrl100.replace('100x100bb', '600x900bb')
+        : null;
+      const info = {
+        posterUrl,
+        genre: item.primaryGenreName || null,
+        overview: item.longDescription || item.shortDescription || null
+      };
+      metadataCache[cacheKey] = info;
+      saveCache();
+      return info;
+    }
+  } catch {
+    // Offline or API error
+  }
+  return { posterUrl: null, genre: null, overview: null };
+}
 
 function parseMovieMetadata(filePath, rootPath) {
   const relPath = path.relative(rootPath, filePath);
@@ -47,15 +111,12 @@ function parseMovieMetadata(filePath, rootPath) {
   const parentDir = path.basename(path.dirname(filePath));
   const rawName = fileName.length > 3 ? fileName : parentDir;
 
-  // Extract year if present
   const yearMatch = rawName.match(/\b(19\d{2}|20\d{2})\b/);
   const year = yearMatch ? yearMatch[1] : null;
 
-  // Extract quality if present
   const qualityMatch = rawName.match(/\b(2160p|4K|1080p|720p|480p)\b/i);
   const quality = qualityMatch ? qualityMatch[1].toUpperCase() : null;
 
-  // Clean title
   let title = rawName
     .replace(/^www\.[^\s-]+\s*-\s*/i, '')
     .replace(/[\.\_]/g, ' ')
@@ -87,17 +148,25 @@ function scanDirectory(dir, rootPath, results = []) {
       if (VIDEO_EXTENSIONS.has(ext)) {
         try {
           const stat = fs.statSync(fullPath);
-          // Skip tiny sample/junk videos under 5MB
           if (stat.size < 5 * 1024 * 1024) continue;
 
-          // Look for matching subtitle in the same folder
           const baseName = path.basename(fullPath, ext);
           const folder = path.dirname(fullPath);
+
           let subtitlePath = null;
           for (const subExt of SUBTITLE_EXTENSIONS) {
             const candidate = path.join(folder, baseName + subExt);
             if (fs.existsSync(candidate)) {
               subtitlePath = candidate;
+              break;
+            }
+          }
+
+          let localPosterPath = null;
+          for (const posterName of POSTER_NAMES) {
+            const candidate = path.join(folder, posterName);
+            if (fs.existsSync(candidate)) {
+              localPosterPath = candidate;
               break;
             }
           }
@@ -112,6 +181,10 @@ function scanDirectory(dir, rootPath, results = []) {
             sizeBytes: stat.size,
             filePath: fullPath,
             subtitlePath,
+            localPosterPath,
+            posterUrl: null,
+            genre: null,
+            overview: null,
             relPath: meta.relPath
           });
         } catch {
@@ -123,7 +196,7 @@ function scanDirectory(dir, rootPath, results = []) {
   return results;
 }
 
-function refreshLibrary() {
+async function refreshLibrary() {
   const found = [];
   for (const root of SCAN_ROOTS) {
     if (fs.existsSync(root)) {
@@ -131,6 +204,16 @@ function refreshLibrary() {
     }
   }
   found.sort((a, b) => a.title.localeCompare(b.title));
+
+  await Promise.all(
+    found.map(async (movie) => {
+      const onlineMeta = await fetchPosterMetadata(movie.title, movie.year);
+      movie.posterUrl = movie.localPosterPath ? `/poster/${movie.id}` : onlineMeta.posterUrl;
+      movie.genre = onlineMeta.genre;
+      movie.overview = onlineMeta.overview;
+    })
+  );
+
   movieLibrary = found;
   return movieLibrary;
 }
@@ -154,12 +237,11 @@ function getLocalIPs() {
   return ips;
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
-  // API: List movies
   if (url.pathname === '/api/movies') {
-    const publicList = movieLibrary.map(({ filePath, subtitlePath, ...rest }) => ({
+    const publicList = movieLibrary.map(({ filePath, subtitlePath, localPosterPath, ...rest }) => ({
       ...rest,
       hasSubtitle: Boolean(subtitlePath)
     }));
@@ -168,15 +250,27 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Rescan library
   if (url.pathname === '/api/rescan' && req.method === 'POST') {
-    const list = refreshLibrary();
+    const list = await refreshLibrary();
     res.writeHead(200, { 'Content-Type': MIME_TYPES['.json'] });
     res.end(JSON.stringify({ count: list.length }));
     return;
   }
 
-  // Stream video with HTTP Range support
+  if (url.pathname.startsWith('/poster/')) {
+    const id = url.pathname.slice('/poster/'.length);
+    const movie = movieLibrary.find((m) => m.id === id);
+    if (!movie || !movie.localPosterPath || !fs.existsSync(movie.localPosterPath)) {
+      res.writeHead(404);
+      res.end('Poster not found');
+      return;
+    }
+    const ext = path.extname(movie.localPosterPath).toLowerCase();
+    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'image/jpeg' });
+    fs.createReadStream(movie.localPosterPath).pipe(res);
+    return;
+  }
+
   if (url.pathname.startsWith('/stream/')) {
     const id = url.pathname.slice('/stream/'.length);
     const movie = movieLibrary.find((m) => m.id === id);
@@ -222,7 +316,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Serve subtitles as WebVTT
   if (url.pathname.startsWith('/subtitles/')) {
     const id = url.pathname.slice('/subtitles/'.length);
     const movie = movieLibrary.find((m) => m.id === id);
@@ -239,7 +332,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Serve frontend
   if (url.pathname === '/' || url.pathname === '/index.html') {
     const htmlPath = path.join(__dirname, 'public', 'index.html');
     res.writeHead(200, { 'Content-Type': MIME_TYPES['.html'] });
@@ -251,13 +343,13 @@ const server = http.createServer((req, res) => {
   res.end('Not found');
 });
 
-refreshLibrary();
-
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🎬 Local Movie Hub is running! (${movieLibrary.length} movies found on D:\\)`);
-  console.log(`   Local:   http://localhost:${PORT}`);
-  for (const ip of getLocalIPs()) {
-    console.log(`   WiFi:    http://${ip}:${PORT}`);
-  }
-  console.log('\nPress Ctrl+C to stop.\n');
+refreshLibrary().then(() => {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`\n🎬 Local Movie Hub is running! (${movieLibrary.length} movies found on D:\\)`);
+    console.log(`   Local:   http://localhost:${PORT}`);
+    for (const ip of getLocalIPs()) {
+      console.log(`   WiFi:    http://${ip}:${PORT}`);
+    }
+    console.log('\nPress Ctrl+C to stop.\n');
+  });
 });
